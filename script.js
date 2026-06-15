@@ -13,6 +13,12 @@ var itemsBody = document.getElementById("items-body");
 var shipsHead = document.getElementById("ships-head");
 var shipsBody = document.getElementById("ships-body");
 
+var MINUTES_PER_GAME_DAY = 30;
+
+function perHourToPerDay(value) {
+  return value * (MINUTES_PER_GAME_DAY / 60);
+}
+
 function formatNumber(value) {
   return value.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
@@ -183,11 +189,11 @@ function buildShipsTableHeader(showIncome) {
     "Ship",
     "Ships Needed",
     "Fuel (L/h)",
-    "Fuel Cost (F/h)"
+    "Fuel Cost (F/day)"
   ];
 
   if (showIncome) {
-    headers.push("Total Income (F/h)", "Profit (F/h)");
+    headers.push("Total Income (F/day)", "Profit (F/day)");
   }
 
   var tr = document.createElement("tr");
@@ -255,11 +261,13 @@ function calculate() {
       ship.name,
       formatNumber(shipsNeeded),
       formatNumber(fuelLitresPerHour),
-      formatCurrency(fuelCostPerHour)
+      formatCurrency(perHourToPerDay(fuelCostPerHour))
     ];
 
     if (showIncome) {
-      cells.push(formatCurrency(grossIncome), formatCurrency(grossIncome - fuelCostPerHour));
+      var incomePerDay = perHourToPerDay(grossIncome);
+      var profitPerDay = perHourToPerDay(grossIncome - fuelCostPerHour);
+      cells.push(formatCurrency(incomePerDay), formatCurrency(profitPerDay));
     }
 
     var shipRow = document.createElement("tr");

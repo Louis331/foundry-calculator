@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Foundry Trade Route Calculator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Foundry Trade Route Calculator</h1>
+      <p class="subtitle">Calculate how many ships you need for your trade route</p>
+    </header>
+
+    <main>
+      <section class="card" id="products-section">
+        <h2>Products</h2>
+        <div id="products-list"></div>
+        <div class="button-row">
+          <button type="button" id="add-product-btn" class="btn btn-secondary">Add Product</button>
+          <button type="button" id="reset-products-btn" class="btn btn-secondary">Reset Products</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <button type="button" id="calculate-btn" class="btn btn-primary">Calculate Ships Needed</button>
+        <div id="error-message" class="error-message" hidden></div>
+      </section>
+
+      <section class="card" id="results-section" hidden>
+        <h2>Results</h2>
+
+        <div class="results-block">
+          <h3>Items</h3>
+          <div class="table-wrapper">
+            <table id="items-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Items / min</th>
+                </tr>
+              </thead>
+              <tbody id="items-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="results-block">
+          <h3>Ships</h3>
+          <div class="summary">
+            <span class="summary-label">Total required capacity</span>
+            <span class="summary-value" id="total-required">—</span>
+          </div>
+          <div class="table-wrapper">
+            <table id="ships-table">
+              <thead>
+                <tr>
+                  <th>Ship</th>
+                  <th>Cargo Capacity (kg)</th>
+                  <th>Throughput (kg/h)</th>
+                  <th>Ships Needed</th>
+                </tr>
+              </thead>
+              <tbody id="ships-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

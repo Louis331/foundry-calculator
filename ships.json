@@ -1,0 +1,10 @@
+[
+  {
+    "name": "Small T1",
+    "cargoCapacityKg": 1000
+  },
+  {
+    "name": "Small T2",
+    "cargoCapacityKg": 2000
+  }
+]

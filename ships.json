@@ -1,10 +1,16 @@
-[
-  {
-    "name": "Small T1",
-    "cargoCapacityKg": 1000
-  },
-  {
-    "name": "Small T2",
-    "cargoCapacityKg": 2000
-  }
-]
+{
+  "fuelPriceFPerLitre": 0.27,
+  "throughputMultiplier": 48,
+  "ships": [
+    {
+      "name": "Small T1",
+      "cargoCapacityKg": 1000,
+      "fuelConsumptionLitresPer1000Kg": 285
+    },
+    {
+      "name": "Small T2",
+      "cargoCapacityKg": 2000,
+      "fuelConsumptionLitresPer1000Kg": 285
+    }
+  ]
+}

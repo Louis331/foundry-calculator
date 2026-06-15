@@ -30,9 +30,36 @@ body {
 }
 
 .container {
-  max-width: 720px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
+}
+
+.route-field label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.route-field input {
+  width: 100%;
+  max-width: 200px;
+  padding: 0.5rem 0.6rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.route-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.route-field input.invalid {
+  border-color: var(--danger);
 }
 
 header {
@@ -71,7 +98,7 @@ header h1 {
 
 .product-row {
   display: grid;
-  grid-template-columns: 1fr 100px 100px 36px;
+  grid-template-columns: 1fr 90px 90px 90px 36px;
   gap: 0.5rem;
   align-items: end;
   margin-bottom: 0.75rem;
@@ -246,10 +273,10 @@ td.ships-needed {
   color: var(--accent);
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   .product-row {
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto auto;
+    grid-template-rows: auto auto auto auto;
   }
 
   .product-row .field:first-child {

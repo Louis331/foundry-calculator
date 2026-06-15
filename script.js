@@ -1,6 +1,7 @@
-var ships = [];
+var shipConfig = null;
 var productIdCounter = 0;
 
+var distancePercentInput = document.getElementById("distance-percent");
 var productsList = document.getElementById("products-list");
 var addProductBtn = document.getElementById("add-product-btn");
 var resetProductsBtn = document.getElementById("reset-products-btn");
@@ -9,12 +10,18 @@ var errorMessage = document.getElementById("error-message");
 var resultsSection = document.getElementById("results-section");
 var totalRequiredEl = document.getElementById("total-required");
 var itemsBody = document.getElementById("items-body");
+var shipsHead = document.getElementById("ships-head");
 var shipsBody = document.getElementById("ships-body");
 
-var THROUGHPUT_MULTIPLIER = 48;
-
 function formatNumber(value) {
-  return value.toLocaleString("en-US");
+  return value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
+function formatCurrency(value) {
+  return value.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 }
 
 function showError(message) {
@@ -28,7 +35,7 @@ function clearError() {
   errorMessage.textContent = "";
 }
 
-function createProductRow(name, weight, demand) {
+function createProductRow(name, weight, demand, salePrice) {
   var id = productIdCounter++;
   var row = document.createElement("div");
   row.className = "product-row";
@@ -47,6 +54,10 @@ function createProductRow(name, weight, demand) {
       '<label>Demand / hour</label>' +
       '<input type="number" class="product-demand" min="0" step="any" placeholder="0" value="' + (demand !== undefined ? demand : "") + '">' +
     '</div>' +
+    '<div class="field">' +
+      '<label>Sale price (F)</label>' +
+      '<input type="number" class="product-sale-price" min="0" step="any" placeholder="optional" value="' + (salePrice !== undefined ? salePrice : "") + '">' +
+    '</div>' +
     '<button type="button" class="remove-btn" title="Remove product">&times;</button>';
 
   row.querySelector(".remove-btn").addEventListener("click", function () {
@@ -59,8 +70,8 @@ function createProductRow(name, weight, demand) {
   return row;
 }
 
-function addProductRow(name, weight, demand) {
-  productsList.appendChild(createProductRow(name, weight, demand));
+function addProductRow(name, weight, demand, salePrice) {
+  productsList.appendChild(createProductRow(name, weight, demand, salePrice));
 }
 
 function resetProducts() {
@@ -76,15 +87,15 @@ function getProducts() {
 
   for (var i = 0; i < rows.length; i++) {
     var row = rows[i];
-    var name = row.querySelector(".product-name").value.trim();
-    var weight = parseFloat(row.querySelector(".product-weight").value);
-    var demand = parseFloat(row.querySelector(".product-demand").value);
+    var salePriceRaw = row.querySelector(".product-sale-price").value.trim();
 
     products.push({
       row: row,
-      name: name,
-      weight: weight,
-      demand: demand
+      name: row.querySelector(".product-name").value.trim(),
+      weight: parseFloat(row.querySelector(".product-weight").value),
+      demand: parseFloat(row.querySelector(".product-demand").value),
+      salePriceRaw: salePriceRaw,
+      salePrice: salePriceRaw === "" ? null : parseFloat(salePriceRaw)
     });
   }
 
@@ -92,14 +103,20 @@ function getProducts() {
 }
 
 function clearInvalidMarks() {
-  var inputs = productsList.querySelectorAll("input");
+  var inputs = document.querySelectorAll("#products-list input, #distance-percent");
   for (var i = 0; i < inputs.length; i++) {
     inputs[i].classList.remove("invalid");
   }
 }
 
-function validateProducts(products) {
+function validateInputs(products) {
   clearInvalidMarks();
+
+  var distancePercent = parseFloat(distancePercentInput.value);
+  if (isNaN(distancePercent) || distancePercent <= 0) {
+    distancePercentInput.classList.add("invalid");
+    return "Distance multiplier must be greater than 0.";
+  }
 
   if (products.length === 0) {
     return "At least one product is required.";
@@ -109,6 +126,7 @@ function validateProducts(products) {
     var p = products[i];
     var weightInput = p.row.querySelector(".product-weight");
     var demandInput = p.row.querySelector(".product-demand");
+    var salePriceInput = p.row.querySelector(".product-sale-price");
     var hasError = false;
 
     if (isNaN(p.weight) || p.weight <= 0) {
@@ -121,8 +139,13 @@ function validateProducts(products) {
       hasError = true;
     }
 
+    if (p.salePriceRaw !== "" && (isNaN(p.salePrice) || p.salePrice < 0)) {
+      salePriceInput.classList.add("invalid");
+      hasError = true;
+    }
+
     if (hasError) {
-      return "Weight must be greater than 0 and demand must be 0 or greater.";
+      return "Weight must be greater than 0, demand must be 0 or greater, and sale price must be valid when provided.";
     }
   }
 
@@ -131,36 +154,78 @@ function validateProducts(products) {
 
 function calculateTotalRequired(products) {
   var total = 0;
-
   for (var i = 0; i < products.length; i++) {
     total += products[i].weight * products[i].demand;
   }
-
   return total;
+}
+
+function hasAllSalePrices(products) {
+  for (var i = 0; i < products.length; i++) {
+    var p = products[i];
+    if (p.demand > 0 && (p.salePrice === null || isNaN(p.salePrice))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function calculateGrossIncome(products) {
+  var total = 0;
+  for (var i = 0; i < products.length; i++) {
+    total += products[i].demand * products[i].salePrice;
+  }
+  return total;
+}
+
+function buildShipsTableHeader(showIncome) {
+  var headers = [
+    "Ship",
+    "Ships Needed",
+    "Fuel (L/h)",
+    "Fuel Cost (F/h)"
+  ];
+
+  if (showIncome) {
+    headers.push("Total Income (F/h)", "Profit (F/h)");
+  }
+
+  var tr = document.createElement("tr");
+  for (var i = 0; i < headers.length; i++) {
+    var th = document.createElement("th");
+    th.textContent = headers[i];
+    tr.appendChild(th);
+  }
+
+  shipsHead.innerHTML = "";
+  shipsHead.appendChild(tr);
 }
 
 function calculate() {
   clearError();
 
-  if (ships.length === 0) {
+  if (!shipConfig || shipConfig.ships.length === 0) {
     showError("Ships could not be loaded. Please refresh the page.");
     return;
   }
 
   var products = getProducts();
-  var validationError = validateProducts(products);
+  var validationError = validateInputs(products);
 
   if (validationError) {
     showError(validationError);
     return;
   }
 
+  var distancePercent = parseFloat(distancePercentInput.value);
+  var distanceFactor = distancePercent / 100;
   var totalRequired = calculateTotalRequired(products);
+  var showIncome = hasAllSalePrices(products);
+  var grossIncome = showIncome ? calculateGrossIncome(products) : 0;
 
   totalRequiredEl.textContent = formatNumber(totalRequired) + " kg/h";
 
   itemsBody.innerHTML = "";
-
   for (var i = 0; i < products.length; i++) {
     var product = products[i];
     var itemsPerMin = product.demand / 60;
@@ -170,24 +235,40 @@ function calculate() {
     itemRow.innerHTML =
       "<td>" + displayName + "</td>" +
       "<td>" + formatNumber(itemsPerMin) + "</td>";
-
     itemsBody.appendChild(itemRow);
   }
 
+  buildShipsTableHeader(showIncome);
   shipsBody.innerHTML = "";
 
-  for (var j = 0; j < ships.length; j++) {
-    var ship = ships[j];
-    var throughput = ship.cargoCapacityKg * THROUGHPUT_MULTIPLIER;
+  for (var j = 0; j < shipConfig.ships.length; j++) {
+    var ship = shipConfig.ships[j];
+    var throughput = ship.cargoCapacityKg * shipConfig.throughputMultiplier;
     var shipsNeeded = Math.ceil(totalRequired / throughput);
+    var fuelLitresPerHour =
+      (totalRequired / 1000) *
+      ship.fuelConsumptionLitresPer1000Kg *
+      distanceFactor;
+    var fuelCostPerHour = fuelLitresPerHour * shipConfig.fuelPriceFPerLitre;
+
+    var cells = [
+      ship.name,
+      formatNumber(shipsNeeded),
+      formatNumber(fuelLitresPerHour),
+      formatCurrency(fuelCostPerHour)
+    ];
+
+    if (showIncome) {
+      cells.push(formatCurrency(grossIncome), formatCurrency(grossIncome - fuelCostPerHour));
+    }
 
     var shipRow = document.createElement("tr");
-    shipRow.innerHTML =
-      "<td>" + ship.name + "</td>" +
-      "<td>" + formatNumber(ship.cargoCapacityKg) + "</td>" +
-      "<td>" + formatNumber(throughput) + "</td>" +
-      '<td class="ships-needed">' + formatNumber(shipsNeeded) + "</td>";
-
+    var html = "";
+    for (var k = 0; k < cells.length; k++) {
+      var className = k === 1 ? ' class="ships-needed"' : "";
+      html += "<td" + className + ">" + cells[k] + "</td>";
+    }
+    shipRow.innerHTML = html;
     shipsBody.appendChild(shipRow);
   }
 
@@ -203,10 +284,10 @@ function loadShips() {
       return response.json();
     })
     .then(function (data) {
-      if (!Array.isArray(data) || data.length === 0) {
+      if (!data.ships || !Array.isArray(data.ships) || data.ships.length === 0) {
         throw new Error("ships.json is empty or invalid");
       }
-      ships = data;
+      shipConfig = data;
     })
     .catch(function () {
       showError("Ships could not be loaded from ships.json. Please refresh the page.");
